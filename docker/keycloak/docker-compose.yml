@@ -1,0 +1,36 @@
+version: '3.9'
+
+services:
+  postgres:
+    image: postgres:15
+    container_name: devhive_postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: devhive
+    ports:
+      - 6020:5432
+    networks:
+      - devhive-net
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:24.0.1
+    container_name: devhive_keycloak
+    command: start-dev
+    environment:
+      KC_DB: postgres
+      KC_DB_USERNAME: postgres
+      KC_DB_PASSWORD: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/devhive
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+    ports:
+      - 6030:6030
+    depends_on:
+      - postgres
+    networks:
+      - devhive-net
+
+networks:
+  devhive-net:
+    driver: bridge
