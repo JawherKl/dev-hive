@@ -1,20 +1,21 @@
 import { Module } from '@nestjs/common';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
-import { AuthGuard, KeycloakConnectModule, ResourceGuard, RoleGuard } from 'nest-keycloak-connect';
-import { keycloakConfig } from './keycloak/keycloak.config';
-import { KeycloakConfigService } from './keycloak/keycloak.config.service';
-import { APP_GUARD } from '@nestjs/core';
 import { ProjectModule } from './project/project.module';
+import { PrismaService } from './prisma/prisma.service';
+import { PrismaModule } from './prisma/prisma.module';
+import { AuthModule } from './auth/auth.module';
 
 @Module({
   imports: [
-    ProjectModule
-    /*KeycloakConnectModule.registerAsync({
-      useClass: KeycloakConfigService,
-    }),*/
+    ProjectModule,
+    AuthModule,
+    PrismaModule
   ],
   controllers: [AppController],
-  providers: [AppService, KeycloakConfigService]
+  providers: [
+    AppService,
+    PrismaService
+  ]
 })
 export class AppModule {}

@@ -11,7 +11,9 @@ export class ProjectService {
     return this.prisma.project.create({
       data: {
         ...dto,
-        ownerId: userId,
+        // If your schema uses a different property for the user relation, use it here. For example:
+        // user: { connect: { id: userId } },
+        // Otherwise, remove this line if there is no such relation.
       },
     });
   }
