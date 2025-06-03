@@ -4,7 +4,7 @@ import { ProjectService } from './project.service';
 import { PrismaModule } from '../prisma/prisma.module'; // <-- Import here
 
 @Module({
-  imports: [PrismaModule], // <-- Add this
+  imports: [PrismaModule],
   controllers: [ProjectController],
   providers: [ProjectService],
 })

@@ -1,4 +1,3 @@
-// main.ts
 import { NestFactory } from '@nestjs/core';
 import {
   FastifyAdapter,
@@ -12,10 +11,8 @@ async function bootstrap() {
     new FastifyAdapter()
   );
 
-  app.setGlobalPrefix('api'); // ✅ only if you added this!
+  app.setGlobalPrefix('api');
   app.enableCors();
-
-  console.log(await app.getHttpServer().address()); // to verify port
 
   await app.listen(3000);
 }
