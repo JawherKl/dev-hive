@@ -1,21 +1,24 @@
 import { Injectable } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
+import * as jwksRsa from 'jwks-rsa';
 
 @Injectable()
-export class KeycloakJwtStrategy extends PassportStrategy(Strategy, 'jwt') {
+export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor() {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
-      ignoreExpiration: false,
-      secretOrKey: process.env.KEYCLOAK_PUBLIC_KEY || '530K4NI0-i9Cgy75KeTYSn6JZSHSoYQQ94iRG6gNRRQ',
       algorithms: ['RS256'],
-      issuer: 'http://172.27.0.3:8080/auth/realms/devhive',
-      audience: 'backend'
+      secretOrKeyProvider: jwksRsa.passportJwtSecret({
+        cache: true,
+        rateLimit: true,
+        jwksRequestsPerMinute: 100,
+        jwksUri: 'http://172.27.0.3:8080/realms/devhive/protocol/openid-connect/certs',
+      }),
     });
   }
 
   async validate(payload: any) {
-    return { userId: payload.sub, username: payload.username, roles: payload.roles };
+    return { userId: payload.sub, email: payload.email, roles: payload.realm_access?.roles || [] };
   }
 }
