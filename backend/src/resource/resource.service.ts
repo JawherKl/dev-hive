@@ -1,6 +1,7 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateResourceDto } from '../dto/create-resource.dto';
+import { PaginationQueryDto } from 'src/dto/create-pagination.dto';
 
 @Injectable()
 export class ResourceService {
@@ -36,13 +37,46 @@ export class ResourceService {
     });
   }
 
-  async findAll() {
-    return this.prisma.resource.findMany({
-      where: { isArchived: false },
-      include: {
-        project: true
-      }
-    });
+  async findAll(query: PaginationQueryDto) {
+    const { page = 1, limit = 10, search } = query;
+    const skip = (page - 1) * limit;
+
+    const where = {
+      isArchived: false,
+      ...(search && {
+        OR: [
+          { name: { contains: search, mode: 'insensitive' as const } },
+          { type: { contains: search, mode: 'insensitive' as const } },
+        ],
+      }),
+    };
+
+    const [total, items] = await Promise.all([
+      this.prisma.resource.count({ where }),
+      this.prisma.resource.findMany({
+        where,
+        skip,
+        take: limit,
+        include: {
+          project: true
+        },
+        orderBy: { createdAt: 'desc' }
+      }),
+    ]);
+
+    const totalPages = Math.ceil(total / limit);
+
+    return {
+      items,
+      meta: {
+        total,
+        page,
+        limit,
+        totalPages,
+        hasNextPage: page < totalPages,
+        hasPreviousPage: page > 1,
+      },
+    };
   }
 
   async findOne(id: string) {
@@ -63,13 +97,47 @@ export class ResourceService {
     return resource;
   }
 
-  async findByProject(projectId: string) {
-    return this.prisma.resource.findMany({
-      where: {
-        projectId,
-        isArchived: false
-      }
-    });
+  async findByProject(projectId: string, query: PaginationQueryDto) {
+    const { page = 1, limit = 10, search } = query;
+    const skip = (page - 1) * limit;
+
+    const where = {
+      projectId,
+      isArchived: false,
+      ...(search && {
+        OR: [
+          { name: { contains: search, mode: 'insensitive' as const } },
+          { type: { contains: search, mode: 'insensitive' as const } },
+        ],
+      }),
+    };
+
+    const [total, items] = await Promise.all([
+      this.prisma.resource.count({ where }),
+      this.prisma.resource.findMany({
+        where,
+        skip,
+        take: limit,
+        include: {
+          project: true
+        },
+        orderBy: { createdAt: 'desc' }
+      }),
+    ]);
+
+    const totalPages = Math.ceil(total / limit);
+
+    return {
+      items,
+      meta: {
+        total,
+        page,
+        limit,
+        totalPages,
+        hasNextPage: page < totalPages,
+        hasPreviousPage: page > 1,
+      },
+    };
   }
 
   async remove(id: string) {
