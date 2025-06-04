@@ -11,6 +11,13 @@
   -Frotend: Angular
   -Monitoring: Sentry
 
+```
+Task	Status:
+-User registration/login via Keycloak
+-Project management (create, update, archive)
+-Resource manager (track secrets, API keys, URLs per project)
+-Audit logs (createdAt, updatedAt, actionBy)
+```
 
 Great — aiming for a structured, beautiful, and complete project like your `node-api-postgres` repo is a solid goal. Given your stack and phase-based plan, here's a **project idea** that will help you implement and demonstrate every component meaningfully:
 
