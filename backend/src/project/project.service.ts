@@ -10,10 +10,9 @@ export class ProjectService {
   async create(userId: string, dto: CreateProjectDto) {
     return this.prisma.project.create({
       data: {
-        ...dto,
-        // If your schema uses a different property for the user relation, use it here. For example:
-        // user: { connect: { id: userId } },
-        // Otherwise, remove this line if there is no such relation.
+        name: dto.name,
+        description: dto.description,
+        id: userId,
       },
     });
   }
