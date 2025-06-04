@@ -8,12 +8,12 @@ import {
   Put,
   Req,
   UseGuards,
+  UnauthorizedException,
 } from '@nestjs/common';
+import { Request } from 'express';
 import { ProjectService } from './project.service';
 import { CreateProjectDto } from '../dto/create-project.dto';
 import { UpdateProjectDto } from '../dto/update-project.dto';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { AuthGuard } from '@nestjs/passport';
 
@@ -24,8 +24,11 @@ export class ProjectController {
 
   @Post()
   @Roles('admin')
-  create(@Req() req, @Body() dto: CreateProjectDto) {
-    const userId = req.user?.sub;
+  async create(@Req() req: Request, @Body() dto: CreateProjectDto) {
+    const userId = req.user?.['userId'];
+    if (!userId) {
+      throw new UnauthorizedException('User ID not found in token');
+    }
     return this.projectService.create(userId, dto);
   }
 
@@ -51,5 +54,17 @@ export class ProjectController {
   @Roles('admin')
   remove(@Param('id') id: string) {
     return this.projectService.remove(id);
+  }
+
+  @Post(':id/restore')
+  @Roles('admin')
+  async restore(@Param('id') id: string) {
+    return this.projectService.restore(id);
+  }
+
+  @Get('archived')
+  @Roles('admin')
+  async findArchived() {
+    return this.projectService.findArchived();
   }
 }
