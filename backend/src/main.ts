@@ -1,10 +1,8 @@
 import { NestFactory } from '@nestjs/core';
-import {
-  FastifyAdapter,
-  NestFastifyApplication,
-} from '@nestjs/platform-fastify';
+import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify';
 import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestFastifyApplication>(
@@ -16,8 +14,20 @@ async function bootstrap() {
   app.setGlobalPrefix('api');
   app.enableCors();
 
+  // Swagger setup
+  const config = new DocumentBuilder()
+    .setTitle('DevHive API')
+    .setDescription('The DevHive API documentation')
+    .setVersion('1.0')
+    .addTag('auth')
+    .addTag('projects')
+    .addTag('resources')
+    .addBearerAuth()
+    .build();
+
+  const document = SwaggerModule.createDocument(app, config);
+  SwaggerModule.setup('api/docs', app, document);
+
   await app.listen(3000);
 }
 bootstrap();
-
-
