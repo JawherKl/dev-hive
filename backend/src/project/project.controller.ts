@@ -9,6 +9,7 @@ import {
   Req,
   UseGuards,
   UnauthorizedException,
+  Query,
 } from '@nestjs/common';
 import { Request } from 'express';
 import { ProjectService } from './project.service';
@@ -16,6 +17,7 @@ import { CreateProjectDto } from '../dto/create-project.dto';
 import { UpdateProjectDto } from '../dto/update-project.dto';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { AuthGuard } from '@nestjs/passport';
+import { PaginationQueryDto } from 'src/dto/create-pagination.dto';
 
 @Controller('projects')
 @UseGuards(AuthGuard('jwt'))
@@ -34,8 +36,8 @@ export class ProjectController {
 
   @Get()
   @Roles('user')
-  findAll() {
-    return this.projectService.findAll();
+  findAll(@Query() query: PaginationQueryDto) {
+    return this.projectService.findAll(query);
   }
 
   @Get(':id')
