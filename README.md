@@ -6,7 +6,7 @@
 ![Forks](https://img.shields.io/github/forks/JawherKl/dev-hive)
 ![Stars](https://img.shields.io/github/stars/JawherKl/dev-hive)
 
-![nestapi]()
+<img src="images/nestJs+postgresql.png" alt="nestapi" width="340" height="180" />
 
 A robust developer platform for managing internal resources, secrets, and API keys with enterprise-grade authentication.
 
