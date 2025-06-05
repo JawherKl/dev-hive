@@ -6,16 +6,21 @@ import {
   HttpStatus,
   UseGuards,
   Req,
+  Logger,
 } from '@nestjs/common';
 import { UserService } from './user.service';
 import { KeycloakService } from '../keycloak/keycloak.service';
 import { CreateUserDto } from '../dto/create-user.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { LoginDto } from 'src/dto/create-login.dto';
 
 @ApiTags('auth')
 @Controller('auth')
 export class UserController {
+
+  private readonly logger = new Logger(UserController.name);
+
   constructor(
     private readonly userService: UserService,
     private readonly keycloakService: KeycloakService
@@ -31,16 +36,39 @@ export class UserController {
   }
 
   @Post('login')
+  @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'User login' })
   @ApiResponse({ status: 200, description: 'Login successful.' })
   @ApiResponse({ status: 401, description: 'Invalid credentials.' })
-  @HttpCode(HttpStatus.OK)
-  async login(
-    @Body() { email, password }: { email: string; password: string }
-  ) {
-    const tokens = await this.keycloakService.login(email, password);
-    const user = await this.userService.findByEmail(email);
-    return { tokens, user };
+  async login(@Body() loginDto: LoginDto) {
+    try {
+      this.logger.debug(`Login attempt for user: ${loginDto.email}`);
+      
+      const tokens = await this.keycloakService.login(
+        loginDto.email,
+        loginDto.password
+      );
+      
+      const user = await this.userService.findByEmail(loginDto.email);
+
+      if (!user) {
+        this.logger.error(`User not found for email: ${loginDto.email}`);
+        throw new Error('User not found');
+      }
+      
+      return {
+        access_token: tokens.access_token,
+        refresh_token: tokens.refresh_token,
+        user: {
+          id: user.id,
+          email: user.email,
+          name: user.name
+        }
+      };
+    } catch (error) {
+      this.logger.error(`Login failed: ${error.message}`);
+      throw error;
+    }
   }
 
   @Post('logout')

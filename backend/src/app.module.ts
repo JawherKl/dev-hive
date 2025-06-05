@@ -11,20 +11,21 @@ import { KeycloakService } from './keycloak/keycloak.service';
 import { ResourceService } from './resource/resource.service';
 import { ResourceController } from './resource/resource.controller';
 import { ResourceModule } from './resource/resource.module';
+import { UserModule } from './user/user.module';
 
 @Module({
   imports: [
     ProjectModule,
     AuthModule,
     PrismaModule,
-    ResourceModule
+    ResourceModule,
+    UserModule
   ],
-  controllers: [AppController, UserController],
+  controllers: [AppController],
   providers: [
     AppService,
     PrismaService,
-    KeycloakService,
-    UserService
+    KeycloakService
   ]
 })
 export class AppModule {}
