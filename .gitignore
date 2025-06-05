@@ -136,4 +136,4 @@ dist
 .pnp.*
 
 .qodo
-stack-js.yml
+stack-js.md
