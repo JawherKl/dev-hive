@@ -5,6 +5,7 @@ import * as jwksRsa from 'jwks-rsa';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
+  
   constructor() {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
@@ -13,12 +14,16 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         cache: true,
         rateLimit: true,
         jwksRequestsPerMinute: 100,
-        jwksUri: 'http://172.27.0.3:8080/realms/devhive/protocol/openid-connect/certs',
+        jwksUri: `${process.env.KEYCLOAK_URL}/realms/devhive/protocol/openid-connect/certs`,
       }),
     });
   }
 
   async validate(payload: any) {
-    return { userId: payload.sub, email: payload.email, roles: payload.realm_access?.roles || [] };
+    return {
+      userId: payload.sub, // Using 'sub' claim which contains Keycloak user ID
+      email: payload.email,
+      roles: payload.realm_access?.roles || []
+    };
   }
 }

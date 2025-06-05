@@ -3,9 +3,9 @@ import { PassportModule } from '@nestjs/passport';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { RolesGuard } from './guards/roles.guard';
-import { PrismaModule } from 'src/prisma/prisma.module';
-import { UserService } from 'src/user/user.service';
-import { KeycloakService } from 'src/keycloak/keycloak.service';
+import { PrismaModule } from '../prisma/prisma.module';
+import { UserService } from '../user/user.service';
+import { KeycloakService } from '../keycloak/keycloak.service';
 
 @Module({
   imports: [

@@ -1,7 +1,7 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateResourceDto } from '../dto/create-resource.dto';
-import { PaginationQueryDto } from 'src/dto/create-pagination.dto';
+import { PaginationQueryDto } from '../dto/create-pagination.dto';
 
 @Injectable()
 export class ResourceService {
@@ -9,7 +9,6 @@ export class ResourceService {
 
     async create(userId: string, createResourceDto: CreateResourceDto) {
     // Check if project exists and user owns it
-    //console.log(`User ID: ${userId}, Project ID: ${createResourceDto.projectId}`);
     const project = await this.prisma.project.findFirst({
       where: { 
         id: createResourceDto.projectId,
