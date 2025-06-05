@@ -1,0 +1,79 @@
+version: '3.9'
+
+services:
+  postgres:
+    image: postgres:15
+    container_name: devhive_postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: devhive
+    ports:
+      - 6020:5432
+    networks:
+      - devhive-net
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:24.0.1
+    container_name: devhive_keycloak
+    command: start-dev
+    environment:
+      KC_DB: postgres
+      KC_DB_USERNAME: postgres
+      KC_DB_PASSWORD: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/devhive
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+    ports:
+      - 6030:6030
+    depends_on:
+      - postgres
+    networks:
+      - devhive-net
+  
+  minio:
+    container_name: devhive_minio
+    image: minio/minio:latest
+    ports:
+      - "6050:9000"  # API
+      - "6051:9001"  # Console
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    volumes:
+      - minio_data:/data
+    command: server /data --console-address ":9001"
+    networks:
+      - devhive-net
+  
+  redis:
+    container_name: devhive_redis
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    networks:
+      - devhive-net
+
+  redis-commander:
+    container_name: devhive_redis_commander
+    image: rediscommander/redis-commander:latest
+    ports:
+      - "6040:8081"
+    environment:
+      REDIS_HOSTS: redis
+    depends_on:
+      - redis
+    networks:
+      - devhive-net
+
+networks:
+  devhive-net:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  minio_data:
+  redis_data:
