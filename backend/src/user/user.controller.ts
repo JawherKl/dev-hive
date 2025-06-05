@@ -13,7 +13,7 @@ import { KeycloakService } from '../keycloak/keycloak.service';
 import { CreateUserDto } from '../dto/create-user.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { LoginDto } from 'src/dto/create-login.dto';
+import { LoginDto } from '../dto/create-login.dto';
 
 @ApiTags('auth')
 @Controller('auth')

@@ -57,7 +57,7 @@ export class KeycloakService {
           enabled: true,
           emailVerified: true,
           firstName: createUserDto.firstName,
-          lastName: createUserDto.lastName, // Now we have a proper lastName
+          lastName: createUserDto.lastName,
           credentials: [
             {
               type: 'password',
@@ -85,7 +85,11 @@ export class KeycloakService {
       // Assign default role
       await this.assignDefaultRole(adminToken, userId);
 
-      return { id: userId };
+      // Return the user ID explicitly
+      return {
+        id: userId,
+        email: createUserDto.email
+      };
     } catch (error) {
       const axiosError = error as AxiosError;
       this.logger.error(`Failed to create user: ${JSON.stringify(axiosError.response?.data)}`);
