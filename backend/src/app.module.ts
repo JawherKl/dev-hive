@@ -12,6 +12,7 @@ import { ResourceService } from './resource/resource.service';
 import { ResourceController } from './resource/resource.controller';
 import { ResourceModule } from './resource/resource.module';
 import { UserModule } from './user/user.module';
+import { MinioModule } from './minio/minio.module';
 
 @Module({
   imports: [
@@ -19,7 +20,8 @@ import { UserModule } from './user/user.module';
     AuthModule,
     PrismaModule,
     ResourceModule,
-    UserModule
+    UserModule,
+    MinioModule
   ],
   controllers: [AppController],
   providers: [
