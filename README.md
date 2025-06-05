@@ -1,129 +1,152 @@
-# 🚀 DevHiveNestJs
+# DevHive: NestJS API with PostgreSQL & Prisma
 
-**DevHiveNestJs** is a full-stack developer platform to manage internal resources, secrets, file uploads, and background jobs—powered by modern backend and frontend stacks.
+![Repository Size](https://img.shields.io/github/repo-size/JawherKl/dev-hive)
+![Last Commit](https://img.shields.io/github/last-commit/JawherKl/dev-hive)
+![Issues](https://img.shields.io/github/issues-raw/JawherKl/dev-hive)
+![Forks](https://img.shields.io/github/forks/JawherKl/dev-hive)
+![Stars](https://img.shields.io/github/stars/JawherKl/dev-hive)
 
-> A clean and modular production-ready starter using:
-> NestJS + Fastify • PostgreSQL + Prisma • Keycloak • Redis + BullMQ • MinIO • Angular • Sentry
+![nestapi]()
 
----
+A robust developer platform for managing internal resources, secrets, and API keys with enterprise-grade authentication.
 
-## 📦 Stack Overview
+> Built with modern technologies:  
+> NestJS + Fastify • PostgreSQL + Prisma • Keycloak • OpenAPI/Swagger
 
-| Layer      | Technology             |
-|------------|------------------------|
-| Backend    | NestJS + Fastify       |
-| Database   | PostgreSQL + Prisma    |
-| Auth       | Keycloak               |
-| File Store | MinIO (S3-compatible)  |
-| Queue      | BullMQ + Redis         |
-| Cache      | Redis                  |
-| Frontend   | Angular                |
-| Monitoring | Sentry                 |
+![NestJS.js](https://img.shields.io/badge/nestjs-E0234E?style=for-the-badge&logo=nestjs&logoColor=white)
+![NodeJS](https://img.shields.io/badge/node.js-6DA55F?style=for-the-badge&logo=node.js&logoColor=white)
+![Fastify](https://img.shields.io/badge/Fastify-000000?style=for-the-badge&logo=fastify&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/postgres-%23316192.svg?style=for-the-badge&logo=postgresql&logoColor=white)
+![Prisma](https://img.shields.io/badge/Prisma-3982CE?style=for-the-badge&logo=Prisma&logoColor=white)
+![NPM](https://img.shields.io/badge/NPM-%23CB3837.svg?style=for-the-badge&logo=npm&logoColor=white)
 
----
+## ✨ Features
 
-## 📁 Monorepo Structure
+### 🔒 Authentication & Authorization
+- [x] Keycloak integration for secure authentication
+- [x] JWT-based authorization with role management
+- [x] User registration with first/last name validation
+- [x] Protected routes with role-based access control
+- [x] Token refresh and logout functionality
+
+### 📊 Project Management
+- [x] CRUD operations for projects
+- [x] Project ownership validation
+- [x] Soft delete with restore capability
+- [x] Pagination & filtering support
+- [x] Search functionality
+
+### 🔑 Resource Management
+- [x] Secure storage of API keys and secrets
+- [x] Resource types validation (API_KEY, SECRET, URL)
+- [x] Project-based resource organization
+- [x] Pagination & search capabilities
+- [x] Archive/restore functionality
+
+### 📚 API Documentation
+- [x] OpenAPI/Swagger integration
+- [x] Detailed endpoint documentation
+- [x] Request/response schemas
+- [x] Authentication flows documented
+- [x] API versioning support
+
+### 🧪 Testing & Quality
+- [x] Unit tests with Jest
+- [x] E2E tests with Supertest
+- [x] Test environment configuration
+- [x] CI/CD ready test suites
+- [x] Code coverage reporting
+
+## 🛠️ Tech Stack
+
+| Category        | Technology                |
+|----------------|---------------------------|
+| Framework      | NestJS + Fastify         |
+| Database       | PostgreSQL + Prisma       |
+| Authentication | Keycloak                  |
+| Documentation  | OpenAPI/Swagger          |
+| Testing        | Jest + Supertest         |
+
+## 📦 Installation
+
+1. Clone the repository:
+```bash
+git clone https://github.com/JawherKl/dev-hive.git
+cd dev-hive
+```
+
+2. Install dependencies:
+```bash
+npm install
+```
+
+3. Configure environment variables:
+```bash
+cp .env.example .env
+# Update the .env file with your configurations
+```
+
+4. Start the services:
+```bash
+docker-compose up -d   # Start Keycloak and PostgreSQL
+npm run start:dev     # Start the NestJS application
+```
+
+## 🧪 Running Tests
 
 ```bash
-devhive/
-│
-├── backend/
-│   ├── src/
-│   │   ├── auth/ (Keycloak strategy, guards)
-│   │   ├── projects/
-│   │   ├── resources/
-│   │   ├── files/
-│   │   ├── jobs/
-│   │   ├── common/
-│   │   └── main.ts
-│   ├── prisma/
-│   └── docker/
-│
-├── frontend/
-│   └── angular-app/
-│       ├── src/app/
-│       └── ...
-│
-├── docs/
-│   ├── README.md
-│   ├── setup-keycloak.md
-│   ├── setup-minio.md
-│   └── architecture.png
-│
-├── docker-compose.yml
-└── .env.example
-````
+# Unit tests
+npm run test
 
----
+# E2E tests
+npm run test:e2e
+
+# Test coverage
+npm run test:cov
+```
+
+## 📝 API Documentation
+
+Once the application is running, visit:
+- Swagger UI: http://localhost:3000/api/docs
+- API Base URL: http://localhost:3000/api
 
 ## 🗺️ Roadmap
 
-### 🔹 Phase 1 – Core API and Auth
+### 🔹 Phase 2 – Enhanced Features
+- [ ] Rate limiting and throttling
+- [ ] Advanced audit logging
+- [ ] Automated backup system
+- [ ] Multi-tenant support
+- [ ] API key rotation
 
-* [x] Setup NestJS with Fastify
-* [x] Setup PostgreSQL + Prisma
-* [x] Integrate Keycloak (AuthN + AuthZ)
-* [ ] CRUD for Projects
-* [ ] CRUD for Secrets / Resources
-* [ ] Basic Audit Logs
+### 🔹 Phase 3 – Integration & Storage
+- [ ] MinIO integration for file storage
+- [ ] Redis caching layer
+- [ ] Background job processing
+- [ ] Email notifications
+- [ ] Analytics and reporting
 
-### 🔹 Phase 2 – File Storage, Caching & Queuing
+### 🔹 Phase 4 – Frontend & Monitoring
+- [ ] Angular admin dashboard
+- [ ] Real-time updates
+- [ ] Monitoring and alerting
+- [ ] Performance optimization
+- [ ] Mobile responsiveness
 
-* [ ] Integrate MinIO for S3 file uploads
-* [ ] Setup Redis for caching project metadata
-* [ ] Setup BullMQ for async job handling
-* [ ] Add background job: Notify expiring secrets
+## 🤝 Contributing
 
-### 🔹 Phase 3 – Frontend & Monitoring
-
-* [ ] Build Angular Admin UI
-* [ ] Connect UI to backend with Auth flow
-* [ ] Integrate Sentry for FE + BE monitoring
-* [ ] Add analytics/events tracking (optional)
-
----
-
-## 🧑‍💻 Developer Setup
-
-```bash
-git clone https://github.com/JawherKl/dev-hive-nestjs
-cd devhive
-cp .env.example .env
-docker-compose up -d
-```
-
-```bash
-cd backend
-pnpm install
-pnpm start:dev
-```
-
-```bash
-cd frontend
-pnpm install
-pnpm start
-```
-
----
-
-## 🧪 Testing
-
-* Coming soon (e2e and unit tests with `Jest` and `Supertest`)
-
----
-
-## 🧠 Inspirations
-
-* [NestJS Docs](https://docs.nestjs.com/)
-* [Prisma](https://www.prisma.io/)
-* [Keycloak](https://www.keycloak.org/)
-* [MinIO](https://min.io/)
-* [BullMQ](https://docs.bullmq.io/)
-* [Sentry](https://sentry.io/)
-
----
+Contributions are welcome! Please feel free to submit a Pull Request.
 
 ## 📜 License
 
-MIT – Made by [JawherKl](https://github.com/JawherKl)
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
+## 👤 Author
+
+**Jawher Kallel**
+- Github: [@JawherKl](https://github.com/JawherKl)
+
+---
+
+Made with ❤️ by [Jawher Kallel](https://github.com/JawherKl)
