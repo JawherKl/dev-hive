@@ -8,8 +8,7 @@ export class QueueService {
     @InjectQueue('file-processing') private fileQueue: Queue,
     @InjectQueue('cache-management') private cacheQueue: Queue
   ) {}
-
-  async addFileProcessingJob(type: string, data: any) {
+ async addFileProcessingJob(type: string, data: any) {
     return await this.fileQueue.add(type, data, {
       attempts: 3,
       backoff: {
@@ -19,9 +18,25 @@ export class QueueService {
     });
   }
 
-  async addCacheJob(type: string, data: any) {
-    return await this.cacheQueue.add(type, data, {
-      attempts: 2
-    });
+  async getFileProcessingJobs() {
+    const [active, completed, failed, delayed, waiting] = await Promise.all([
+      this.fileQueue.getActive(),
+      this.fileQueue.getCompleted(),
+      this.fileQueue.getFailed(),
+      this.fileQueue.getDelayed(),
+      this.fileQueue.getWaiting(),
+    ]);
+
+    return { active, completed, failed, delayed, waiting };
+  }
+
+  async getCacheJobs() {
+    const [active, completed, failed] = await Promise.all([
+      this.cacheQueue.getActive(),
+      this.cacheQueue.getCompleted(),
+      this.cacheQueue.getFailed(),
+    ]);
+
+    return { active, completed, failed };
   }
 }

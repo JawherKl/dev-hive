@@ -10,6 +10,7 @@ import {
   UseGuards,
   UnauthorizedException,
   Query,
+  UseInterceptors,
 } from '@nestjs/common';
 import { Request } from 'express';
 import { ProjectService } from './project.service';
@@ -19,6 +20,7 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import { AuthGuard } from '@nestjs/passport';
 import { PaginationQueryDto } from '../dto/create-pagination.dto';
 import { ApiBearerAuth, ApiOperation, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { CacheInterceptor, CacheKey, CacheTTL } from '@nestjs/cache-manager';
 
 @ApiTags('projects')
 @ApiBearerAuth()
@@ -116,5 +118,12 @@ export class ProjectController {
   @ApiResponse({ status: 404, description: 'No archived projects found.' })
   async findArchived() {
     return this.projectService.findArchived();
+  }
+
+  @Get('cache')
+  @CacheKey('all_projects')
+  @CacheTTL(300) // 5 minutes cache
+  async findAllCache(@Query() query: PaginationQueryDto) {
+    return this.projectService.findAll(query);
   }
 }
