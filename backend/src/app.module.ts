@@ -5,14 +5,16 @@ import { ProjectModule } from './project/project.module';
 import { PrismaService } from './prisma/prisma.service';
 import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
-import { UserService } from './user/user.service';
-import { UserController } from './user/user.controller';
 import { KeycloakService } from './keycloak/keycloak.service';
-import { ResourceService } from './resource/resource.service';
-import { ResourceController } from './resource/resource.controller';
 import { ResourceModule } from './resource/resource.module';
 import { UserModule } from './user/user.module';
 import { MinioModule } from './minio/minio.module';
+import { RedisModule } from './redis/redis.module';
+import { QueueModule } from './queue/queue.module';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { CacheModule } from '@nestjs/cache-manager';
+import { BullModule } from '@nestjs/bull';
+import * as redisStore from 'cache-manager-redis-store';
 
 @Module({
   imports: [
@@ -21,7 +23,34 @@ import { MinioModule } from './minio/minio.module';
     PrismaModule,
     ResourceModule,
     UserModule,
-    MinioModule
+    ConfigModule.forRoot(),
+    CacheModule.registerAsync({
+      imports: [ConfigModule],
+      useFactory: async (configService: ConfigService) => ({
+        store: redisStore,
+        host: configService.get('REDIS_HOST'),
+        port: configService.get('REDIS_PORT'),
+        ttl: 3600,
+      }),
+      inject: [ConfigService],
+    }),
+    BullModule.forRootAsync({
+      imports: [ConfigModule],
+      useFactory: async (configService: ConfigService) => ({
+        redis: {
+          host: configService.get('REDIS_HOST'),
+          port: configService.get('REDIS_PORT'),
+        },
+      }),
+      inject: [ConfigService],
+    }),
+    BullModule.registerQueue(
+      { name: 'file-processing' },
+      { name: 'cache-management' }
+    ),
+    MinioModule,
+    RedisModule,
+    QueueModule
   ],
   controllers: [AppController],
   providers: [
