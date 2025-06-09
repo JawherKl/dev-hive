@@ -1,4 +1,4 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, Injectable, InternalServerErrorException, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as Minio from 'minio';
 
@@ -8,6 +8,7 @@ interface FileInfo {
   lastModified: Date;
   type: string;
   path: string;
+  url?: string; // Optional, since not all usages provide it
 }
 
 @Injectable()
@@ -75,21 +76,23 @@ export class MinioService {
       throw error;
     }
   }
-  
-  async listUserFiles(userPath: string): Promise<FileInfo[]> {
+
+  async listUserFiles(userId: string): Promise<FileInfo[]> {
     try {
       const files: FileInfo[] = [];
-      const stream = this.minioClient.listObjects(this.bucket, userPath, true);
+      // List objects only in user's folder
+      const stream = this.minioClient.listObjects(this.bucket, `${userId}-`, true);
 
       for await (const file of stream) {
         if (file.name) {
           const stat = await this.minioClient.statObject(this.bucket, file.name);
           files.push({
-            name: file.name.split('/').pop(),
+            name: file.name.split('/').pop(), // Get filename without path
             size: file.size,
             lastModified: file.lastModified,
             type: stat.metaData['content-type'] || 'application/octet-stream',
-            path: file.name
+            path: file.name,
+            url: await this.getFileUrl(file.name, userId) // Add presigned URL
           });
         }
       }
@@ -101,37 +104,43 @@ export class MinioService {
     }
   }
 
-  async getFileUrl(fileName: string): Promise<string> {
+  async getFileUrl(objectName: string, userId: string): Promise<string> {
     try {
-      // List all objects to find the exact path
+      // List all files in bucket to find the exact file path
       const stream = this.minioClient.listObjects(this.bucket, '', true);
       let filePath: string | null = null;
+      let isUserFile = false;
 
       for await (const file of stream) {
-        if (file.name && file.name.endsWith(fileName)) {
+        if (file.name && file.name.endsWith(objectName)) {
           filePath = file.name;
+          // Check if file is in user's folder
+          if (file.name.startsWith(`${userId}-`)) {
+            isUserFile = true;
+          }
           break;
         }
       }
 
       if (!filePath) {
-        throw new NotFoundException(`File ${fileName} not found in bucket ${this.bucket}`);
+        throw new NotFoundException(`File ${objectName} not found`);
       }
 
-      // Generate presigned URL with the full path
-      const url = await this.minioClient.presignedGetObject(
+      if (!isUserFile) {
+        throw new ForbiddenException("This file doesn't belong to this user. Access denied.");
+      }
+
+      return await this.minioClient.presignedGetObject(
         this.bucket,
         filePath,
-        24 * 60 * 60 // 24 hours expiry
+        24 * 60 * 60
       );
-
-      return url;
     } catch (error) {
       this.logger.error(`Failed to get file URL: ${error.message}`);
-      if (error instanceof NotFoundException) {
+      if (error instanceof ForbiddenException || error instanceof NotFoundException) {
         throw error;
       }
-      throw new Error(`Failed to get file URL: ${error.message}`);
+      throw new InternalServerErrorException(`Error accessing file: ${error.message}`);
     }
   }
 

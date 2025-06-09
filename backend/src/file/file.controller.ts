@@ -1,4 +1,4 @@
-import { Controller, Post, Get, Delete, Param, UseGuards, UseInterceptors, UploadedFile, Body, ParseFilePipe, MaxFileSizeValidator, FileTypeValidator, Req, NotFoundException, InternalServerErrorException, Logger } from '@nestjs/common';
+import { Controller, Post, Get, Delete, Param, UseGuards, UseInterceptors, UploadedFile, Body, ParseFilePipe, MaxFileSizeValidator, FileTypeValidator, Req, NotFoundException, InternalServerErrorException, Logger, ForbiddenException } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags, ApiConsumes, ApiBody, ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
 import { AuthGuard } from '@nestjs/passport';
 import { QueueService } from '../queue/queue.service';
@@ -11,6 +11,15 @@ interface RequestWithUser extends FastifyRequest {
     email: string;
     roles: string[];
   };
+}
+
+export interface FileInfo {
+  name: string;
+  size: number;
+  lastModified: Date;
+  type: string;
+  path: string;
+  url?: string; // Optional, since not all usages provide it
 }
 
 @ApiTags('files')
@@ -78,19 +87,31 @@ export class FileController {
   @ApiOperation({ summary: 'Get file URL by file name' })
   @ApiParam({ name: 'fileName', description: 'Name of the file' })
   @ApiResponse({ status: 200, description: 'Returns the file URL' })
+  @ApiResponse({ status: 403, description: 'Access denied to this file' })
   @ApiResponse({ status: 404, description: 'File not found' })
-  @ApiResponse({ status: 500, description: 'Internal server error' })
-  async getFile(@Param('fileName') fileName: string) {
+  async getFile(
+    @Param('fileName') fileName: string,
+    @Req() request: RequestWithUser
+  ) {
     try {
-      const url = await this.minioService.getFileUrl(fileName);
-      return { 
-        url, 
+      const url = await this.minioService.getFileUrl(fileName, request.user.userId);
+      return {
+        url,
         fileName,
-        message: 'File URL generated successfully'
+        message: 'File URL generated successfully',
+        user: {
+          id: request.user.userId,
+          email: request.user.email
+        }
       };
     } catch (error) {
+      this.logger.error(`File access error: ${error.message}`);
+      
+      if (error instanceof ForbiddenException) {
+        throw new ForbiddenException(error.message);
+      }
       if (error instanceof NotFoundException) {
-        throw error;
+        throw new NotFoundException(error.message);
       }
       throw new InternalServerErrorException(
         `Failed to get file URL: ${error.message}`
@@ -105,33 +126,44 @@ export class FileController {
   }
 
   @Get()
-  @ApiOperation({ summary: 'List all files in bucket' })
+  @ApiOperation({ summary: 'List all files for current user' })
   @ApiResponse({ 
     status: 200, 
-    description: 'Returns list of files',
+    description: 'Returns list of user files',
     schema: {
-      type: 'array',
-      items: {
-        type: 'object',
-        properties: {
-          name: { type: 'string' },
-          size: { type: 'number' },
-          lastModified: { type: 'string', format: 'date-time' },
-          type: { type: 'string' },
-          path: { type: 'string' }
+      type: 'object',
+      properties: {
+        total: { type: 'number' },
+        files: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              name: { type: 'string' },
+              size: { type: 'number' },
+              lastModified: { type: 'string', format: 'date-time' },
+              type: { type: 'string' },
+              path: { type: 'string' },
+              url: { type: 'string' }
+            }
+          }
         }
       }
     }
   })
-  async listFiles(): Promise<{ total: number; files: Array<{ name: string; size: number; lastModified: string; type: string; path: string }> }> {
-    const files = await this.minioService.listFiles();
-    const mappedFiles = files.map(file => ({
-      ...file,
-      lastModified: file.lastModified instanceof Date ? file.lastModified.toISOString() : file.lastModified
-    }));
-    return {
-      total: mappedFiles.length,
-      files: mappedFiles
-    };
+
+  async listFiles(@Req() request: RequestWithUser): Promise<{ total: number; files: FileInfo[] }> {
+    try {
+      const files = await this.minioService.listUserFiles(request.user.userId);
+      return {
+        total: files.length,
+        files
+      };
+    } catch (error) {
+      this.logger.error('Failed to list files:', error);
+      throw new InternalServerErrorException(
+        `Failed to list files: ${error.message}`
+      );
+    }
   }
 }
