@@ -57,6 +57,22 @@ A robust developer platform for managing internal resources, secrets, and API ke
 - [x] CI/CD ready test suites
 - [x] Code coverage reporting
 
+### 📂 File Management
+- [x] Secure file uploads with MinIO
+- [x] User-specific folder organization
+- [x] Access control based on ownership
+- [x] Pre-signed URLs for secure downloads
+- [x] Asynchronous file processing
+- [x] File metadata management
+
+### 🚀 Queue System
+- [x] Redis-based queue management
+- [x] Background job processing
+- [x] File processing queue
+- [x] Job status monitoring
+- [x] Error handling and retries
+
+
 ## 🛠️ Tech Stack
 
 | Category        | Technology                |
@@ -121,9 +137,9 @@ Once the application is running, visit:
 - [ ] API key rotation
 
 ### 🔹 Phase 3 – Integration & Storage
-- [ ] MinIO integration for file storage
-- [ ] Redis caching layer
-- [ ] Background job processing
+- [x] MinIO integration for file storage
+- [x] Redis caching layer
+- [x] Background job processing
 - [ ] Email notifications
 - [ ] Analytics and reporting
 
