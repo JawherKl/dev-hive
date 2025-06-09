@@ -5,6 +5,7 @@ import { FileProcessor } from '../file.processor';
 import { QueueService } from './queue.service';
 import { MinioModule } from '../minio/minio.module';
 import { MinioService } from '../minio/minio.service';
+import { QueueController } from './queue.controller';
 
 @Module({
   imports: [
@@ -33,5 +34,6 @@ import { MinioService } from '../minio/minio.service';
   ],
   providers: [FileProcessor, QueueService],
   exports: [QueueService],
+  controllers: [QueueController],
 })
 export class QueueModule {}

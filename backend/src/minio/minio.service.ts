@@ -1,24 +1,47 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as Minio from 'minio';
-import { Multer } from 'multer';
+
+interface FileInfo {
+  name: string;
+  size: number;
+  lastModified: Date;
+  type: string;
+  path: string;
+}
 
 @Injectable()
 export class MinioService {
   private readonly minioClient: Minio.Client;
   private readonly logger = new Logger(MinioService.name);
   private readonly bucket: string;
+  private readonly endpoint: string;
 
   constructor(private configService: ConfigService) {
+    const endPoint = this.configService.get<string>('MINIO_ENDPOINT');
+    const minioPort = this.configService.get<string>('MINIO_PORT');
+    if (!endPoint) {
+      throw new Error('MINIO_ENDPOINT is not defined');
+    }
+    if (!minioPort) {
+      throw new Error('MINIO_PORT is not defined');
+    }
+    const port = parseInt(minioPort);
+    
+    this.endpoint = `http://${endPoint}:${port}`; // Store endpoint for URL generation
     this.minioClient = new Minio.Client({
-      endPoint: this.configService.get<string>('MINIO_ENDPOINT') ?? (() => { throw new Error('MINIO_ENDPOINT is not defined'); })(),
-      port: parseInt(this.configService.get<string>('MINIO_PORT') ?? (() => { throw new Error('MINIO_PORT is not defined'); })()),
-      useSSL: this.configService.get<string>('MINIO_USE_SSL') === 'true',
-      accessKey: this.configService.get<string>('MINIO_ACCESS_KEY') ?? (() => { throw new Error('MINIO_ACCESS_KEY is not defined'); })(),
-      secretKey: this.configService.get<string>('MINIO_SECRET_KEY') ?? (() => { throw new Error('MINIO_SECRET_KEY is not defined'); })(),
+      endPoint,
+      port,
+      useSSL: this.configService.get('MINIO_USE_SSL') === 'true',
+      accessKey: this.configService.get('MINIO_ACCESS_KEY'),
+      secretKey: this.configService.get('MINIO_SECRET_KEY'),
     });
 
-    this.bucket = this.configService.get<string>('MINIO_BUCKET') ?? (() => { throw new Error('MINIO_BUCKET is not defined'); })();
+    const bucket = this.configService.get<string>('MINIO_BUCKET');
+    if (!bucket) {
+      throw new Error('MINIO_BUCKET is not defined');
+    }
+    this.bucket = bucket;
     this.initBucket();
   }
 
@@ -33,25 +56,123 @@ export class MinioService {
       this.logger.error(`Failed to initialize bucket: ${error.message}`);
     }
   }
-  async uploadFile(file: Multer.File, projectId: string): Promise<string> {
-    const objectName = `${projectId}/${Date.now()}-${file.originalname}`;
+  async uploadFile(file: { buffer: Buffer; originalname: string; mimetype: string }, userPath: string): Promise<string> {
+    // Construct object name with user folder
+    const objectName = `${userPath}/${Date.now()}-${file.originalname}`;
     
-    await this.minioClient.putObject(
-      this.bucket,
-      objectName,
-      file.buffer,
-      file.size,
-      { 'Content-Type': file.mimetype }
-    );
+    try {
+      await this.minioClient.putObject(
+        this.bucket,
+        objectName,
+        file.buffer,
+        file.buffer.length,
+        { 'Content-Type': file.mimetype }
+      );
 
-    return objectName;
+      return objectName;
+    } catch (error) {
+      this.logger.error(`Failed to upload file: ${error.message}`);
+      throw error;
+    }
+  }
+  
+  async listUserFiles(userPath: string): Promise<FileInfo[]> {
+    try {
+      const files: FileInfo[] = [];
+      const stream = this.minioClient.listObjects(this.bucket, userPath, true);
+
+      for await (const file of stream) {
+        if (file.name) {
+          const stat = await this.minioClient.statObject(this.bucket, file.name);
+          files.push({
+            name: file.name.split('/').pop(),
+            size: file.size,
+            lastModified: file.lastModified,
+            type: stat.metaData['content-type'] || 'application/octet-stream',
+            path: file.name
+          });
+        }
+      }
+
+      return files;
+    } catch (error) {
+      this.logger.error(`Failed to list user files: ${error.message}`);
+      throw error;
+    }
   }
 
-  async getFileUrl(objectName: string): Promise<string> {
-    return await this.minioClient.presignedGetObject(this.bucket, objectName, 24*60*60); // 24 hours expiry
+  async getFileUrl(fileName: string): Promise<string> {
+    try {
+      // List all objects to find the exact path
+      const stream = this.minioClient.listObjects(this.bucket, '', true);
+      let filePath: string | null = null;
+
+      for await (const file of stream) {
+        if (file.name && file.name.endsWith(fileName)) {
+          filePath = file.name;
+          break;
+        }
+      }
+
+      if (!filePath) {
+        throw new NotFoundException(`File ${fileName} not found in bucket ${this.bucket}`);
+      }
+
+      // Generate presigned URL with the full path
+      const url = await this.minioClient.presignedGetObject(
+        this.bucket,
+        filePath,
+        24 * 60 * 60 // 24 hours expiry
+      );
+
+      return url;
+    } catch (error) {
+      this.logger.error(`Failed to get file URL: ${error.message}`);
+      if (error instanceof NotFoundException) {
+        throw error;
+      }
+      throw new Error(`Failed to get file URL: ${error.message}`);
+    }
+  }
+
+  async checkFileExists(objectName: string): Promise<boolean> {
+    try {
+      await this.minioClient.statObject(this.bucket, objectName);
+      return true;
+    } catch (error) {
+      if (error.code === 'NotFound') {
+        return false;
+      }
+      throw error;
+    }
   }
 
   async deleteFile(objectName: string): Promise<void> {
     await this.minioClient.removeObject(this.bucket, objectName);
+  }
+
+  async listFiles(): Promise<FileInfo[]> {
+    try {
+      const files: FileInfo[] = [];
+      const stream = this.minioClient.listObjects(this.bucket, '', true);
+
+      for await (const file of stream) {
+        if (file.name) {
+          const stat = await this.minioClient.statObject(this.bucket, file.name);
+          files.push({
+            name: file.name.split('/').pop(), // Get filename without path
+            size: file.size,
+            lastModified: file.lastModified,
+            type: stat.metaData['content-type'] || 'application/octet-stream',
+            path: file.name
+          });
+        }
+      }
+
+      return files;
+    } catch (error) {
+      this.logger.error(`Failed to list files: ${error.message}`);
+      throw error;
+    }
   }
 }

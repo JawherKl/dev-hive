@@ -14,6 +14,8 @@ import { QueueModule } from './queue/queue.module';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { CacheModule } from '@nestjs/cache-manager';
 import { BullModule } from '@nestjs/bull';
+import { FileController } from './file/file.controller';
+import { FileModule } from './file/file.module';
 import * as redisStore from 'cache-manager-redis-store';
 
 @Module({
@@ -50,7 +52,8 @@ import * as redisStore from 'cache-manager-redis-store';
     ),
     MinioModule,
     RedisModule,
-    QueueModule
+    QueueModule,
+    FileModule
   ],
   controllers: [AppController],
   providers: [

@@ -15,8 +15,18 @@ export class FileProcessor {
     const { file, path } = job.data;
 
     try {
-      const objectName = await this.minioService.uploadFile(file, path);
-      return { success: true, objectName };
+      const buffer = Buffer.from(file.buffer, 'base64');
+      const processedFile = {
+        ...file,
+        buffer,
+      };
+
+      const objectName = await this.minioService.uploadFile(processedFile, path);
+      return { 
+        success: true, 
+        objectName,
+        url: await this.minioService.getFileUrl(objectName)
+      };
     } catch (error) {
       this.logger.error(`Failed to process upload job ${job.id}: ${error.message}`);
       throw error;
