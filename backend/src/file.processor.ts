@@ -25,7 +25,7 @@ export class FileProcessor {
       return { 
         success: true, 
         objectName,
-        url: await this.minioService.getFileUrl(objectName)
+        url: await this.minioService.getFileUrl(objectName, job.data.userId)
       };
     } catch (error) {
       this.logger.error(`Failed to process upload job ${job.id}: ${error.message}`);
