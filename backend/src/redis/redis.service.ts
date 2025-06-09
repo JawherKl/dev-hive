@@ -18,7 +18,4 @@ export class RedisService {
   async del(key: string): Promise<void> {
     await this.cacheManager.del(key);
   }
-
-  // The reset method is not supported by the Cache interface.
-  // If you need to clear all cache, implement it based on your cache store's capabilities.
 }
