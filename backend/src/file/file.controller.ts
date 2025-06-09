@@ -19,7 +19,7 @@ export interface FileInfo {
   lastModified: Date;
   type: string;
   path: string;
-  url?: string; // Optional, since not all usages provide it
+  url?: string;
 }
 
 @ApiTags('files')
@@ -54,7 +54,6 @@ export class FileController {
         size: buffer.length,
       };
 
-      // Create folder name using userId and email (without domain)
       const userEmail = request.user.email.split('@')[0];
       const userFolder = `${request.user.userId}-${userEmail.replace(/[^a-z0-9]/g, '_')}`;
 
