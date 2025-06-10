@@ -4,6 +4,7 @@ import { AuthGuard } from '@nestjs/passport';
 import { QueueService } from '../queue/queue.service';
 import { MinioService } from '../minio/minio.service';
 import { FastifyRequest } from 'fastify';
+import * as Sentry from '@sentry/node';
 
 interface RequestWithUser extends FastifyRequest {
   user: {
@@ -37,49 +38,65 @@ export class FileController {
   @Post('upload')
   @ApiConsumes('multipart/form-data')
   async uploadFile(@Req() request: RequestWithUser) {
-    try {
-      const data = await request.file();
-      
-      if (!data) {
-        throw new Error('No file uploaded');
-      }
+    const result = Sentry.startSpan(
+      {
+        op: 'http.server',
+        name: 'Upload File Request',
+      },
+      async (span) => {
+        try {
+          const data = await request.file();
+          
+          if (!data) {
+            throw new Error('No file uploaded');
+          }
+    
+          this.logger.debug('User from token:', request.user);
+    
+          // Ensure 'data' is defined before calling 'toBuffer'
+          if (typeof data.toBuffer !== 'function') {
+            throw new Error('Uploaded file data is invalid');
+          }
+    
+          const buffer = await data.toBuffer();
+          const file = {
+            buffer: buffer.toString('base64'),
+            originalname: data.filename,
+            mimetype: data.mimetype,
+            size: buffer.length,
+          };
 
-      this.logger.debug('User from token:', request.user);
+          const userEmail = request.user.email.split('@')[0];
+          const userFolder = `${request.user.userId}-${userEmail.replace(/[^a-z0-9]/g, '_')}`;
 
-      const buffer = await data.toBuffer();
-      const file = {
-        buffer: buffer.toString('base64'),
-        originalname: data.filename,
-        mimetype: data.mimetype,
-        size: buffer.length,
-      };
+          this.logger.debug(`Creating folder: ${userFolder}`);
 
-      const userEmail = request.user.email.split('@')[0];
-      const userFolder = `${request.user.userId}-${userEmail.replace(/[^a-z0-9]/g, '_')}`;
+          const job = await this.queueService.addFileProcessingJob('upload', { 
+            file, 
+            path: userFolder 
+          });
 
-      this.logger.debug(`Creating folder: ${userFolder}`);
-
-      const job = await this.queueService.addFileProcessingJob('upload', { 
-        file, 
-        path: userFolder 
-      });
-
-      return { 
-        jobId: job.id, 
-        status: 'processing',
-        folder: userFolder,
-        user: {
-          id: request.user.userId,
-          email: request.user.email,
-          roles: request.user.roles
+          return { 
+            jobId: job.id, 
+            status: 'processing',
+            folder: userFolder,
+            user: {
+              id: request.user.userId,
+              email: request.user.email,
+              roles: request.user.roles
+            }
+          };
+        } catch (error) {
+          this.logger.error('Upload error:', error);
+          throw new InternalServerErrorException(
+            `Failed to upload file: ${error.message}`
+          );
+        } finally {
+          span?.end();
         }
-      };
-    } catch (error) {
-      this.logger.error('Upload error:', error);
-      throw new InternalServerErrorException(
-        `Failed to upload file: ${error.message}`
-      );
-    }
+      }
+    );
+    return result;
   }
 
   @Get(':fileName')

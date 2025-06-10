@@ -1,6 +1,7 @@
 import { ForbiddenException, Injectable, InternalServerErrorException, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as Minio from 'minio';
+import * as Sentry from '@sentry/node';
 
 interface FileInfo {
   name: string;
@@ -58,23 +59,39 @@ export class MinioService {
     }
   }
   async uploadFile(file: { buffer: Buffer; originalname: string; mimetype: string }, userPath: string): Promise<string> {
-    // Construct object name with user folder
-    const objectName = `${userPath}/${Date.now()}-${file.originalname}`;
-    
-    try {
-      await this.minioClient.putObject(
-        this.bucket,
-        objectName,
-        file.buffer,
-        file.buffer.length,
-        { 'Content-Type': file.mimetype }
-      );
+    return await Sentry.startSpan(
+      {
+        op: 'minio.upload',
+        name: 'MinIO Upload Operation'
+      },
+    async (span) => {
+      const objectName = `${userPath}/${Date.now()}-${file.originalname}`;
+      
+      try {
+        // Check if file already exists
+        const exists = await this.checkFileExists(objectName);
+        if (exists) {
+          throw new Error('File already exists');
+        }
 
-      return objectName;
-    } catch (error) {
-      this.logger.error(`Failed to upload file: ${error.message}`);
-      throw error;
+        await this.minioClient.putObject(
+          this.bucket,
+          objectName,
+          file.buffer,
+          file.buffer.length,
+          { 'Content-Type': file.mimetype }
+        );
+
+        return objectName;
+      } catch (error) {
+        Sentry.captureException(error);
+        this.logger.error(`Failed to upload file: ${error.message}`);
+        throw error;
+      } finally {
+        span?.end();
+      }
     }
+    );
   }
 
   async listUserFiles(userId: string): Promise<FileInfo[]> {
@@ -105,44 +122,50 @@ export class MinioService {
   }
 
   async getFileUrl(objectName: string, userId: string): Promise<string> {
-    try {
-      // List all files in bucket to find the exact file path
-      const stream = this.minioClient.listObjects(this.bucket, '', true);
-      let filePath: string | null = null;
-      let isUserFile = false;
+    return await Sentry.startSpan(
+      {
+        op: 'minio.getUrl',
+        name: 'Get File URL'
+      },
+      async (span) => {
+        try {
+          // List all files in bucket to find the exact file path
+          const stream = this.minioClient.listObjects(this.bucket, '', true);
+          let filePath: string | null = null;
+          let isUserFile = false;
 
-      for await (const file of stream) {
-        if (file.name && file.name.endsWith(objectName)) {
-          filePath = file.name;
-          // Check if file is in user's folder
-          if (file.name.startsWith(`${userId}-`)) {
-            isUserFile = true;
+          for await (const file of stream) {
+            if (file.name && file.name.endsWith(objectName)) {
+              filePath = file.name;
+              // Check if file is in user's folder
+              if (file.name.startsWith(`${userId}-`)) {
+                isUserFile = true;
+              }
+              break;
+            }
           }
-          break;
+
+          if (!filePath) {
+            throw new NotFoundException(`File ${objectName} not found`);
+          }
+
+          if (!isUserFile) {
+            throw new ForbiddenException("This file doesn't belong to this user. Access denied.");
+          }
+
+          return await this.minioClient.presignedGetObject(
+            this.bucket,
+            filePath,
+            24 * 60 * 60
+          );
+        } catch (error) {
+          Sentry.captureException(error);
+          throw error;
+        } finally {
+          span?.end();
         }
-      }
-
-      if (!filePath) {
-        throw new NotFoundException(`File ${objectName} not found`);
-      }
-
-      if (!isUserFile) {
-        throw new ForbiddenException("This file doesn't belong to this user. Access denied.");
-      }
-
-      return await this.minioClient.presignedGetObject(
-        this.bucket,
-        filePath,
-        24 * 60 * 60
-      );
-    } catch (error) {
-      this.logger.error(`Failed to get file URL: ${error.message}`);
-      if (error instanceof ForbiddenException || error instanceof NotFoundException) {
-        throw error;
-      }
-      throw new InternalServerErrorException(`Error accessing file: ${error.message}`);
-    }
-  }
+  });
+}
 
   async checkFileExists(objectName: string): Promise<boolean> {
     try {
