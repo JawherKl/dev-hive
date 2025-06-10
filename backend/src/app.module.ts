@@ -14,9 +14,12 @@ import { QueueModule } from './queue/queue.module';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { CacheModule } from '@nestjs/cache-manager';
 import { BullModule } from '@nestjs/bull';
-import { FileController } from './file/file.controller';
 import { FileModule } from './file/file.module';
+import { SentryModule } from './sentry/sentry.module';
 import * as redisStore from 'cache-manager-redis-store';
+import { APP_FILTER } from '@nestjs/core';
+import { SentryGlobalFilter } from '@sentry/nestjs/setup';
+
 
 @Module({
   imports: [
@@ -53,10 +56,14 @@ import * as redisStore from 'cache-manager-redis-store';
     MinioModule,
     RedisModule,
     QueueModule,
-    FileModule
+    FileModule,
+    SentryModule,
   ],
   controllers: [AppController],
-  providers: [
+  providers: [{
+      provide: APP_FILTER,
+      useClass: SentryGlobalFilter,
+    },
     AppService,
     PrismaService,
     KeycloakService

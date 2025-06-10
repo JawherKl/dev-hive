@@ -7,7 +7,7 @@
   "private": true,
   "license": "UNLICENSED",
   "scripts": {
-    "build": "nest build",
+    "build": "nest build && npm run sentry:sourcemaps",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "start": "nest start",
     "start:dev": "nest start --watch",
@@ -18,7 +18,9 @@
     "test": "NODE_ENV=test jest",
     "test:watch": "NODE_ENV=test jest --watch",
     "test:cov": "NODE_ENV=test jest --coverage",
-    "test:debug": "NODE_ENV=test node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand"
+    "test:debug": "NODE_ENV=test node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
+    "sentry:sourcemaps": "sentry-cli sourcemaps inject --org isi-ux --project node-nestjs ./dist && sentry-cli sourcemaps upload --org isi-ux --project node-nestjs ./dist",
+    "build:prod": "nest build && npm run sentry:sourcemaps"
   },
   "dependencies": {
     "@fastify/multipart": "^9.0.3",
@@ -38,6 +40,12 @@
     "@nestjs/swagger": "^11.2.0",
     "@prisma/client": "^6.8.2",
     "@redis/client": "^5.5.6",
+    "@sentry/core": "^7.91.0",
+    "@sentry/nestjs": "^9.27.0",
+    "@sentry/node": "^7.91.0",
+    "@sentry/profiling-node": "^9.27.0",
+    "@sentry/types": "^7.91.0",
+    "@sentry/utils": "^8.55.0",
     "axios": "^1.9.0",
     "bull": "^4.12.0",
     "cache-manager": "^7.0.0",
@@ -69,6 +77,8 @@
     "@nestjs/cli": "^11.0.0",
     "@nestjs/schematics": "^11.0.0",
     "@nestjs/testing": "^11.1.2",
+    "@sentry/cli": "^2.46.0",
+    "@sentry/webpack-plugin": "^3.5.0",
     "@swc/cli": "^0.6.0",
     "@swc/core": "^1.10.7",
     "@types/express": "^5.0.3",

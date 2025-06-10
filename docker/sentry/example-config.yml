@@ -1,0 +1,8 @@
+mail.backend: 'smtp'
+mail.host: 'smtp.gmail.com'
+mail.port: 587
+mail.username: 'your_email@gmail.com'
+mail.password: 'password_here'
+mail.use-tls: true
+system.url-prefix: 'http://your_sentry_url'
+system.admin-email: 'your_email@gmail.com'
