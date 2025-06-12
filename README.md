@@ -171,5 +171,4 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 [![Stargazers over time](https://starchart.cc/JawherKl/dev-hive.svg?variant=adaptive)](https://starchart.cc/JawherKl/dev-hive)
 -->
 ---
-
 Made with ❤️ by [Jawher Kallel](https://github.com/JawherKl)
