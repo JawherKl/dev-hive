@@ -1,10 +1,12 @@
 # DevHive: NestJS API with PostgreSQL & Prisma
 
+<!--
 ![Repository Size](https://img.shields.io/github/repo-size/JawherKl/dev-hive)
 ![Last Commit](https://img.shields.io/github/last-commit/JawherKl/dev-hive)
 ![Issues](https://img.shields.io/github/issues-raw/JawherKl/dev-hive)
 ![Forks](https://img.shields.io/github/forks/JawherKl/dev-hive)
 ![Stars](https://img.shields.io/github/stars/JawherKl/dev-hive)
+-->
 
 <img src="images/nestjs.png" alt="nestapi" width="420"/>
 
