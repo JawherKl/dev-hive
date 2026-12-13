@@ -4,7 +4,6 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { FileProcessor } from '../file.processor';
 import { QueueService } from './queue.service';
 import { MinioModule } from '../minio/minio.module';
-import { MinioService } from '../minio/minio.service';
 import { QueueController } from './queue.controller';
 
 @Module({
