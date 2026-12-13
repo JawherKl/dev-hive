@@ -5,8 +5,8 @@ import { Queue } from 'bull';
 @Injectable()
 export class QueueService {
   constructor(
-    @InjectQueue('file-processing') private fileQueue: Queue,
-    @InjectQueue('cache-management') private cacheQueue: Queue
+    @InjectQueue('file-processing') private readonly fileQueue: Queue,
+    @InjectQueue('cache-management') private readonly cacheQueue: Queue
   ) {}
  async addFileProcessingJob(type: string, data: any) {
     return await this.fileQueue.add(type, data, {
