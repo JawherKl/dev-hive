@@ -1,6 +1,4 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { PrismaService } from './prisma/prisma.service';
 import { KeycloakService } from './keycloak/keycloak.service';
@@ -41,21 +39,6 @@ describe('AppController (e2e)', () => {
     const loginResponse = await keycloak.login('test@example.com', 'password123');
     jwtToken = loginResponse.access_token;
   });
-
-  /*afterAll(async () => {
-    await cleanupDatabase();
-    await app.close();
-  });*/
-
-  /*beforeEach(async () => {
-    await cleanupDatabase();
-  });*/
-
-  const cleanupDatabase = async () => {
-    await prisma.resource.deleteMany();
-    await prisma.project.deleteMany();
-    await prisma.user.deleteMany();
-  };
 
   describe('Auth', () => {
     it('/auth/register (POST)', () => {
