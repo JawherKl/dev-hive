@@ -202,7 +202,7 @@ export class KeycloakService {
         }
       );
     } catch (error) {
-      throw new HttpException('Logout failed', HttpStatus.BAD_REQUEST);
+      throw new HttpException('Logout failed', HttpStatus.BAD_REQUEST, { cause: error });
     }
   }
 }
