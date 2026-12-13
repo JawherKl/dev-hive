@@ -135,7 +135,7 @@ export class MinioService {
           let isUserFile = false;
 
           for await (const file of stream) {
-            if (file.name && file.name.endsWith(objectName)) {
+            if (file.name?.endsWith(objectName)) {
               filePath = file.name;
               // Check if file is in user's folder
               if (file.name.startsWith(`${userId}-`)) {
