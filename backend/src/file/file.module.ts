@@ -3,7 +3,6 @@ import { FileController } from './file.controller';
 import { MinioModule } from '../minio/minio.module';
 import { QueueModule } from '../queue/queue.module';
 import { MulterModule } from '@nestjs/platform-express';
-import { FileService } from './file.service';
 
 @Module({
   imports: [
