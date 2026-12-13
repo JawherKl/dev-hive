@@ -1,4 +1,4 @@
-import { Controller, Post, Get, Delete, Param, UseGuards, UploadedFile, Body, ParseFilePipe, MaxFileSizeValidator, FileTypeValidator, Req, NotFoundException, InternalServerErrorException, Logger, ForbiddenException } from '@nestjs/common';
+import { Controller, Post, Get, Delete, Param, UseGuards, ParseFilePipe, MaxFileSizeValidator, Req, NotFoundException, InternalServerErrorException, Logger, ForbiddenException } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags, ApiConsumes, ApiBody, ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
 import { AuthGuard } from '@nestjs/passport';
 import { QueueService } from '../queue/queue.service';
