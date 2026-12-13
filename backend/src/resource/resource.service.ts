@@ -5,7 +5,7 @@ import { PaginationQueryDto } from '../dto/create-pagination.dto';
 
 @Injectable()
 export class ResourceService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) {}
 
     async create(userId: string, createResourceDto: CreateResourceDto) {
     // Check if project exists and user owns it
@@ -140,8 +140,6 @@ export class ResourceService {
   }
 
   async remove(id: string) {
-    const resource = await this.findOne(id);
-    
     return this.prisma.resource.update({
       where: { id },
       data: { isArchived: true }
